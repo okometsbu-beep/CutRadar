@@ -915,8 +915,139 @@ if(typeof window!=='undefined')window.KeywordSentenceSearch=KeywordSentenceSearc
 /* Editable, local-only edit decision list. No media or script upload. */
 (()=>{'use strict';
 const rates=[.25,.5,.75,1,1.25,1.5,2],key='cut-radar-edit-v1';
+const FPS_CONFIGS={
+ '24':{label:'24 fps',fps:24,nominalFps:24,dropFrame:false,rateMultiplier:24},
+ '23.976':{label:'23.976 fps',fps:24000/1001,nominalFps:24,dropFrame:false,rateMultiplier:24000/1001},
+ '29.97-ndf':{label:'29.97 fps NDF',fps:30000/1001,nominalFps:30,dropFrame:false,rateMultiplier:30000/1001},
+ '29.97-df':{label:'29.97 fps DF',fps:30000/1001,nominalFps:30,dropFrame:true,rateMultiplier:30000/1001},
+ '30':{label:'30 fps',fps:30,nominalFps:30,dropFrame:false,rateMultiplier:30},
+ '60':{label:'60 fps',fps:60,nominalFps:60,dropFrame:false,rateMultiplier:60}
+};
+const fpsStorageKey='cutradar_export_fps';
+let exportFps='30';
+try{const saved=localStorage.getItem(fpsStorageKey);if(saved&&FPS_CONFIGS[saved])exportFps=saved;}catch{}
+const getFps=()=>exportFps;
+const getFpsConfig=k=>FPS_CONFIGS[k]||FPS_CONFIGS['30'];
+const setFps=val=>{if(FPS_CONFIGS[val]){exportFps=val;const sel=get('editFpsSelect');if(sel)sel.value=val;try{localStorage.setItem(fpsStorageKey,val);}catch{}}};
+const pad2=n=>String(Math.floor(Math.max(0,n))).padStart(2,'0');
+function framesToTimecode(totalFrames,config){
+ const frames=Math.max(0,Math.round(totalFrames));
+ if(config.dropFrame){
+  const D=Math.floor(frames/17982),M=frames%17982;
+  const dropAdd=M>=2?18*D+2*Math.floor((M-2)/1798):18*D;
+  const frameNumber=frames+dropAdd;
+  const ff=frameNumber%30,ss=Math.floor(frameNumber/30)%60,mm=Math.floor(frameNumber/1800)%60,hh=Math.floor(frameNumber/108000);
+  return `${pad2(hh)}:${pad2(mm)}:${pad2(ss)};${pad2(ff)}`;
+ }
+ const fps=config.nominalFps;
+ const ff=frames%fps,totalSeconds=Math.floor(frames/fps),ss=totalSeconds%60,totalMinutes=Math.floor(totalSeconds/60),mm=totalMinutes%60,hh=Math.floor(totalMinutes/60);
+ return `${pad2(hh)}:${pad2(mm)}:${pad2(ss)}:${pad2(ff)}`;
+}
+function msToFrames(ms,config){
+ return Math.max(0,Math.round((Math.max(0,ms)/1000)*config.rateMultiplier));
+}
+function generateEdl(clipList,fpsKey=getFps()){
+ const config=getFpsConfig(fpsKey);
+ const lines=['TITLE: CUT_RADAR_EDIT',config.dropFrame?'FCM: DROP FRAME':'FCM: NON-DROP FRAME',''];
+ let currentRecordFrames=0;
+ clipList.forEach((c,index)=>{
+  const v=videoById(c.videoId),s=SCENES.find(x=>x.key===c.sceneKey)||ALL_SCENES.find(x=>x.key===c.sceneKey);
+  const gameTitle=v?.game?`${v.game} · ${v.title}`:(v?.title||'Unknown');
+  const sceneTitle=c.title||s?.title||`장면 ${index+1}`;
+  const ytUrl=v?videoLink(v,c.inMs):(c.youtubeId?`https://www.youtube.com/watch?v=${c.youtubeId}&t=${Math.floor(c.inMs/1000)}s`:'');
+
+  const sourceInFrames=msToFrames(c.inMs,config);
+  const sourceDurationFrames=Math.max(1,msToFrames(c.outMs-c.inMs,config));
+  const sourceOutFrames=sourceInFrames+sourceDurationFrames;
+
+  const playbackDurationMs=(c.outMs-c.inMs)/(c.rate||1);
+  const recordDurationFrames=Math.max(1,msToFrames(playbackDurationMs,config));
+  const recordInFrames=currentRecordFrames;
+  const recordOutFrames=recordInFrames+recordDurationFrames;
+  currentRecordFrames=recordOutFrames;
+
+  const sourceInTC=framesToTimecode(sourceInFrames,config);
+  const sourceOutTC=framesToTimecode(sourceOutFrames,config);
+  const recordInTC=framesToTimecode(recordInFrames,config);
+  const recordOutTC=framesToTimecode(recordOutFrames,config);
+
+  const eventNum=String(index+1).padStart(3,'0');
+  lines.push(`${eventNum}  AX       V     C        ${sourceInTC} ${sourceOutTC} ${recordInTC} ${recordOutTC}`);
+  lines.push(`* FROM CLIP NAME: ${(gameTitle+' - '+sceneTitle).replace(/[\r\n]+/g,' ')}`);
+  if(ytUrl)lines.push(`* SOURCE FILE: ${ytUrl.replace(/[\r\n]+/g,' ')}`);
+  const tags=s?Object.values(s.groups||{}).flat():[];
+  const speedText=c.rate&&c.rate!==1?`배속: ${c.rate}× (실재생 ${(playbackDurationMs/1000).toFixed(2)}초)`:'배속: 1×';
+  const commentBody=tags.length?`${tags.join(', ')} | ${speedText}`:speedText;
+  lines.push(`* COMMENT: ${commentBody.replace(/[\r\n]+/g,' ')}`);
+  lines.push('');
+ });
+ return lines.join('\r\n');
+}
+function generateCsv(clipList,fpsKey=getFps()){
+ const config=getFpsConfig(fpsKey);
+ const headers=[
+  'Order',
+  'Game·Video Title',
+  'Scene Title',
+  'YouTube URL',
+  'YouTube ID',
+  'Source In (TC)',
+  'Source Out (TC)',
+  'Source Duration (sec)',
+  'Record In (TC)',
+  'Record Out (TC)',
+  'Record Duration (sec)',
+  'Speed',
+  'Tags'
+ ];
+ let currentRecordFrames=0;
+ const rows=clipList.map((c,index)=>{
+  const v=videoById(c.videoId),s=SCENES.find(x=>x.key===c.sceneKey)||ALL_SCENES.find(x=>x.key===c.sceneKey);
+  const gameTitle=v?.game?`${v.game} · ${v.title}`:(v?.title||'');
+  const sceneTitle=c.title||s?.title||'';
+  const ytId=c.youtubeId||(v?youtubeId(v):'')||'';
+  const ytUrl=v?videoLink(v,c.inMs):(ytId?`https://www.youtube.com/watch?v=${ytId}&t=${Math.floor(c.inMs/1000)}s`:'');
+
+  const sourceInFrames=msToFrames(c.inMs,config);
+  const sourceDurationFrames=Math.max(1,msToFrames(c.outMs-c.inMs,config));
+  const sourceOutFrames=sourceInFrames+sourceDurationFrames;
+
+  const playbackDurationMs=(c.outMs-c.inMs)/(c.rate||1);
+  const recordDurationFrames=Math.max(1,msToFrames(playbackDurationMs,config));
+  const recordInFrames=currentRecordFrames;
+  const recordOutFrames=recordInFrames+recordDurationFrames;
+  currentRecordFrames=recordOutFrames;
+
+  const sourceInTC=framesToTimecode(sourceInFrames,config);
+  const sourceOutTC=framesToTimecode(sourceOutFrames,config);
+  const recordInTC=framesToTimecode(recordInFrames,config);
+  const recordOutTC=framesToTimecode(recordOutFrames,config);
+
+  const sourceDurationSec=((c.outMs-c.inMs)/1000).toFixed(2);
+  const recordDurationSec=(playbackDurationMs/1000).toFixed(2);
+  const speed=`${c.rate||1}×`;
+  const tags=s?Object.values(s.groups||{}).flat().join(', '):'';
+
+  return [
+   index+1,
+   gameTitle,
+   sceneTitle,
+   ytUrl,
+   ytId,
+   sourceInTC,
+   sourceOutTC,
+   sourceDurationSec,
+   recordInTC,
+   recordOutTC,
+   recordDurationSec,
+   speed,
+   tags
+  ].map(x=>'"'+String(x??'').replaceAll('"','""')+'"').join(',');
+ });
+ return '\uFEFF'+[headers.map(h=>'"'+h.replaceAll('"','""')+'"').join(','),...rows].join('\r\n');
+}
 const host=document.createElement('section');host.className='edit-workbench';host.setAttribute('aria-label','레퍼런스 애니메틱 편집');
-host.innerHTML=`<div class="edit-heading"><div><span class="sectionlabel"></span><h2>3. 타임라인 편집</h2></div><strong id="editDuration">0.0초</strong></div><p>컷 순서·길이·배속을 조절하세요.</p><div class="edit-toolbar"><button data-edit="play">▶ 이어서 재생</button><button data-edit="pause">Ⅱ 일시정지</button><button data-edit="next">다음 컷</button><button data-edit="undo">되돌리기</button><button data-edit="save">편집본 저장</button><button type="button" data-edit="load">불러오기</button><button data-edit="csv">편집표 CSV</button><input id="editImport" aria-label="편집본 불러오기" type="file" accept=".json,application/json" hidden></div><div class="edit-drop-label">선택 구간을 여기에 놓으세요</div><div class="edit-strip" id="editStrip" aria-label="순서대로 배치한 컷 · 선택 구간 놓는 곳"></div><div id="editCards"></div><p id="editStatus" role="status" aria-live="polite"></p><p id="editTiming" role="status" aria-live="polite"></p><p class="edit-note edit-file-note">저장·불러오기는 편집 내용(JSON)입니다. 영상 파일 다운로드가 아닙니다.</p><details class="edit-render-help"><summary>MP4 내보내기 상태</summary><p>검색 결과의 MP4 버튼 또는 선택 구간 MP4 버튼으로 클립 한 개를 내보낼 수 있습니다. 원본 영상을 한 번 연결하면 이 탭에서 재사용합니다. 원본 전체 MP4는 파일 전체를 자르지 않고 저장하며, 호환 파일만 무손실로 MP4 컨테이너에 옮깁니다. 전체 타임라인 합치기는 아직 지원하지 않습니다.</p><p>편집본 저장은 구간·순서·배속만 보관합니다. YouTube 미리보기에서 영상 파일을 추출하거나 자동 다운로드하지 않습니다.</p></details><label class="edit-privacy"><input id="editPersist" type="checkbox"> 이 기기에 편집 내용 저장</label><button data-edit="forget">저장본 지우기</button><p class="edit-note edit-storage-note">편집 정보만 이 브라우저에 저장합니다. 시나리오·영상은 저장하거나 업로드하지 않습니다. 다른 기기로 옮기려면 “편집본 저장”을 누르세요. 파일 형식은 JSON(.json)입니다.</p>`;
+host.innerHTML=`<div class="edit-heading"><div><span class="sectionlabel"></span><h2>3. 타임라인 편집</h2></div><strong id="editDuration">0.0초</strong></div><p>컷 순서·길이·배속을 조절하세요.</p><div class="edit-toolbar"><button data-edit="play">▶ 이어서 재생</button><button data-edit="pause">Ⅱ 일시정지</button><button data-edit="next">다음 컷</button><button data-edit="undo">되돌리기</button><button data-edit="save">편집본 저장</button><button type="button" data-edit="load">불러오기</button><div class="edit-fps-control"><label for="editFpsSelect">FPS</label><select id="editFpsSelect" class="edit-fps-select" data-edit="fps" aria-label="타임코드 프레임레이트"><option value="24">24</option><option value="23.976">23.976</option><option value="29.97-ndf">29.97 NDF</option><option value="29.97-df">29.97 DF</option><option value="30" ${exportFps==='30'?'selected':''}>30 (기본)</option><option value="60">60</option></select></div><button type="button" data-edit="edl">EDL 내보내기</button><button type="button" data-edit="csv">CSV 내보내기</button><input id="editImport" aria-label="편집본 불러오기" type="file" accept=".json,application/json" hidden></div><div class="edit-drop-label">선택 구간을 여기에 놓으세요</div><div class="edit-strip" id="editStrip" aria-label="순서대로 배치한 컷 · 선택 구간 놓는 곳"></div><div id="editCards"></div><p id="editStatus" role="status" aria-live="polite"></p><p id="editTiming" role="status" aria-live="polite"></p><p class="edit-note edit-file-note">저장·불러오기는 편집 내용(JSON)이며, EDL·CSV로 프리미어·다빈치 리졸브 등 영상 편집 프로그램에 타임라인을 바로 가져갈 수 있습니다.</p><details class="edit-render-help"><summary>MP4 내보내기 상태</summary><p>검색 결과의 MP4 버튼 또는 선택 구간 MP4 버튼으로 클립 한 개를 내보낼 수 있습니다. 원본 영상을 한 번 연결하면 이 탭에서 재사용합니다. 원본 전체 MP4는 파일 전체를 자르지 않고 저장하며, 호환 파일만 무손실로 MP4 컨테이너에 옮깁니다. 전체 타임라인 합치기는 아직 지원하지 않습니다.</p><p>편집본 저장은 구간·순서·배속만 보관합니다. YouTube 미리보기에서 영상 파일을 추출하거나 자동 다운로드하지 않습니다.</p></details><label class="edit-privacy"><input id="editPersist" type="checkbox"> 이 기기에 편집 내용 저장</label><button data-edit="forget">저장본 지우기</button><p class="edit-note edit-storage-note">편집 정보만 이 브라우저에 저장합니다. 시나리오·영상은 저장하거나 업로드하지 않습니다. 다른 기기로 옮기려면 “편집본 저장”을 누르세요. 파일 형식은 JSON(.json)입니다.</p>`;
 document.querySelector('.viewer').after(host);
 const sourceHost=document.createElement('section');sourceHost.className='edit-source';sourceHost.setAttribute('aria-label','원본에서 원하는 길이 선택');
 (document.querySelector('.viewer .media')||document.querySelector('.viewer')).append(sourceHost);
@@ -1043,9 +1174,9 @@ sourceHost.addEventListener('change',e=>{const field=e.target.dataset.sourceFiel
 document.addEventListener('pointermove',moveRange,{passive:false});document.addEventListener('pointerup',e=>finishRange(e));document.addEventListener('pointercancel',e=>finishRange(e,true));
 function play(i,sequence=true){if(clips[i]&&window.CutRadarWorkspace?.isMobile()&&document.querySelector('.cut-workspace')?.dataset.step!=='edit')window.CutRadarWorkspace.showStep('preview');if(!clips[i]){stop();render();say('전체 미리보기가 끝났습니다.');return;}stop();active=i;const c=clips[i],v=videoById(c.videoId);window.SceneReferenceContext?.show(c.sceneKey,c.inMs);setSource(c.sceneKey,c.inMs,c.outMs);if(!c.youtubeId){say('YouTube 미리보기가 없는 컷입니다. 원본 파일 렌더를 이용하세요.');render();return;}playing=sequence;loading=true;requestedRate=c.rate;render();say(`${i+1}/${clips.length} 컷 연결 중…`);document.querySelector('.viewer').scrollIntoView({behavior:'auto',block:'start'});window.ScenePlayback.mount(c.youtubeId,v.title,c.inMs/1000,c.outMs/1000,{rate:c.rate,...statusCallbacks({onTiming:reportTiming,onBuffering:buffering=>{if(buffering)say(`${i+1}/${clips.length} 컷 · YouTube 버퍼링 중…`);},onVisibilityPause:visibilityPause,onReady:(actual,info)=>{loading=false;if(info?.pending)say(`${i+1}/${clips.length} 컷 · ${requestedRate}× 변경 요청 중, 현재 ${actual}×`);else if(info?.supported===false)say(`이 영상은 ${requestedRate}× 미지원 · 미리보기는 ${actual}×, 편집표 배속은 유지됩니다.`);else say(`${i+1}/${clips.length} 컷 미리보기 · 현재 ${actual}×`);},onRateChange:actual=>say(actual===requestedRate?`${i+1}/${clips.length} 컷 · ${actual}× 재생`:`${i+1}/${clips.length} 컷 · 재생 ${actual}× / 편집 설정 ${requestedRate}×`),onBlocked:()=>say('자동 재생이 차단되었습니다. 영상 또는 기존 플레이어의 재생 버튼을 눌러 주세요.'),onInterrupt:()=>{playing=false;loading=false;say('미리보기가 중단되었습니다. 재생 버튼으로 다시 시작할 수 있습니다.');},onProgress:time=>{const before=clips.slice(0,i).reduce((n,x)=>n+duration(x),0),elapsed=before+Math.max(0,Math.min(c.outMs-c.inMs,time*1000-c.inMs))/c.rate;get('editDuration').textContent=(elapsed/1000).toFixed(1)+' / '+(clips.reduce((n,x)=>n+duration(x),0)/1000).toFixed(1)+'초';},onEnd:()=>{loading=false;if(playing)play(active+1,true);else say(`${i+1}/${clips.length} 컷 · 선택 구간 미리보기가 끝났습니다.`);},onError:()=>{stop();say('재생할 수 없는 컷입니다. 다음 컷을 누르거나 원본 파일을 확인하세요.');}})});}
 function download(ext,text,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type}));a.href=url;a.download='cut-radar-edit.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-host.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const card=t.closest('[data-clip]'),i=Number(card?.dataset.clip);if(t.dataset.preview!==undefined){play(Number(t.dataset.preview),false);return;}if(t.dataset.move!==undefined){const j=Number(t.dataset.move);if(j<0||j>=clips.length)return;snapshot();[clips[i],clips[j]]=[clips[j],clips[i]];active=j;render();say(`${j+1}번 위치로 컷을 옮겼습니다.`);setTimeout(()=>{const targetCard=host.querySelector(`[data-clip="${j}"]`);const targetBtn=targetCard?.querySelector(j<i?'[data-move]:first-child':'[data-move]:nth-child(2)');if(targetBtn&&!targetBtn.disabled)targetBtn.focus({preventScroll:true});else targetCard?.querySelector('.edit-number')?.focus({preventScroll:true});},0);return;}if(t.dataset.copy!==undefined){if(clips.length>=300){say('최대 300컷까지 추가할 수 있습니다.');return;}snapshot();clips.splice(i+1,0,{...clips[i],id:uid()});render();return;}if(t.dataset.remove!==undefined){snapshot();clips.splice(i,1);active=-1;render();return;}switch(t.dataset.edit){case'play':play(active<0?0:active,true);break;case'pause':stop();say('일시정지됨 · 전체 미리보기는 현재 컷 시작부터 다시 연결합니다.');break;case'next':play(active+1,playing);break;case'undo':if(undo.length){stop();clips=JSON.parse(undo.pop());active=-1;render();}break;case'save':download('json',JSON.stringify(manifest(),null,2),'application/json');savedContent=contentKey();say('편집본 파일 다운로드를 요청했습니다. 브라우저에서 저장 완료를 확인하세요.');break;case'load':importRequest++;get('editImport').value='';get('editImport').click();break;case'csv':download('csv','\uFEFF'+['order,videoId,youtubeId,inMs,outMs,rate,outputDurationMs,title',...clips.map((c,i)=>[i+1,c.videoId,c.youtubeId,c.inMs,c.outMs,c.rate,Math.round(duration(c)),c.title].map(x=>'"'+String(x??'').replaceAll('"','""')+'"').join(','))].join('\n'),'text/csv');break;case'forget':get('editPersist').checked=false;try{localStorage.removeItem(key);}catch{}say('기기 저장본을 지웠습니다. 현재 편집은 유지됩니다.');}});
+host.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const card=t.closest('[data-clip]'),i=Number(card?.dataset.clip);if(t.dataset.preview!==undefined){play(Number(t.dataset.preview),false);return;}if(t.dataset.move!==undefined){const j=Number(t.dataset.move);if(j<0||j>=clips.length)return;snapshot();[clips[i],clips[j]]=[clips[j],clips[i]];active=j;render();say(`${j+1}번 위치로 컷을 옮겼습니다.`);setTimeout(()=>{const targetCard=host.querySelector(`[data-clip="${j}"]`);const targetBtn=targetCard?.querySelector(j<i?'[data-move]:first-child':'[data-move]:nth-child(2)');if(targetBtn&&!targetBtn.disabled)targetBtn.focus({preventScroll:true});else targetCard?.querySelector('.edit-number')?.focus({preventScroll:true});},0);return;}if(t.dataset.copy!==undefined){if(clips.length>=300){say('최대 300컷까지 추가할 수 있습니다.');return;}snapshot();clips.splice(i+1,0,{...clips[i],id:uid()});render();return;}if(t.dataset.remove!==undefined){snapshot();clips.splice(i,1);active=-1;render();return;}switch(t.dataset.edit){case'play':play(active<0?0:active,true);break;case'pause':stop();say('일시정지됨 · 전체 미리보기는 현재 컷 시작부터 다시 연결합니다.');break;case'next':play(active+1,playing);break;case'undo':if(undo.length){stop();clips=JSON.parse(undo.pop());active=-1;render();}break;case'save':download('json',JSON.stringify(manifest(),null,2),'application/json');savedContent=contentKey();say('편집본 파일 다운로드를 요청했습니다. 브라우저에서 저장 완료를 확인하세요.');break;case'load':importRequest++;get('editImport').value='';get('editImport').click();break;case'edl':if(!clips.length){say('내보낼 컷이 없습니다. 먼저 타임라인에 컷을 추가해 주세요.');break;}download('edl',generateEdl(clips,getFps()),'text/plain;charset=utf-8');say(`CMX 3600 EDL 다운로드를 요청했습니다. (${getFpsConfig(getFps()).label} · ${clips.length}개 컷)`);break;case'csv':if(!clips.length){say('내보낼 컷이 없습니다. 먼저 타임라인에 컷을 추가해 주세요.');break;}download('csv',generateCsv(clips,getFps()),'text/csv;charset=utf-8');say(`편집표 CSV 다운로드를 요청했습니다. (타임코드 포함 · ${getFpsConfig(getFps()).label} · ${clips.length}개 컷)`);break;case'forget':get('editPersist').checked=false;try{localStorage.removeItem(key);}catch{}say('기기 저장본을 지웠습니다. 현재 편집은 유지됩니다.');}});
 host.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,[contenteditable="true"]'))return;const card=e.target.closest('[data-clip]');if(!card)return;const i=Number(card.dataset.clip);if(e.altKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();const j=i+(e.key==='ArrowUp'?-1:1);if(j<0||j>=clips.length)return;snapshot();[clips[i],clips[j]]=[clips[j],clips[i]];active=j;render();say(`${j+1}번 위치로 컷을 옮겼습니다.`);setTimeout(()=>{const nextCard=host.querySelector(`[data-clip="${j}"]`);const nextBtn=nextCard?.querySelector(e.key==='ArrowUp'?'[data-move]:first-child':'[data-move]:nth-child(2)')||nextCard?.querySelector('.edit-number');nextBtn?.focus({preventScroll:true});},0);}});
-host.addEventListener('change',e=>{const f=e.target.dataset.field;if(!f)return;const i=Number(e.target.closest('[data-clip]').dataset.clip),c=clips[i],v=videoById(c.videoId),n=Number(e.target.value)*(f==='rate'?1:1000);if(!Number.isFinite(n)||(f==='rate'&&!rates.includes(n))){render();return;}snapshot();if(f==='rate')c.rate=n;else if(f==='inMs')c.inMs=Math.round(Math.max(0,Math.min(n,c.outMs-100)));else c.outMs=Math.round(Math.max(c.inMs+100,Math.min(n,v.durationMs||c.reviewedOutMs)));render();say('컷 수정됨 · 최소 0.1초, 영상 길이 안으로 보정됩니다.');});
+host.addEventListener('change',e=>{if(e.target.dataset.edit==='fps'||e.target.id==='editFpsSelect'){const val=e.target.value;if(FPS_CONFIGS[val]){exportFps=val;try{localStorage.setItem(fpsStorageKey,val);}catch{}say(`타임코드 프레임레이트가 ${FPS_CONFIGS[val].label}(으)로 설정되었습니다.`);}return;}const f=e.target.dataset.field;if(!f)return;const i=Number(e.target.closest('[data-clip]').dataset.clip),c=clips[i],v=videoById(c.videoId),n=Number(e.target.value)*(f==='rate'?1:1000);if(!Number.isFinite(n)||(f==='rate'&&!rates.includes(n))){render();return;}snapshot();if(f==='rate')c.rate=n;else if(f==='inMs')c.inMs=Math.round(Math.max(0,Math.min(n,c.outMs-100)));else c.outMs=Math.round(Math.max(c.inMs+100,Math.min(n,v.durationMs||c.reviewedOutMs)));render();say('컷 수정됨 · 최소 0.1초, 영상 길이 안으로 보정됩니다.');});
 function clearDrop(){host.classList.remove('is-drop-ready');host.querySelectorAll('.edit-drop-before,.edit-drop-after').forEach(el=>el.classList.remove('edit-drop-before','edit-drop-after'));}
 function dropPosition(target,x,y){
  const card=target?.closest?.('[data-clip]');if(card&&host.contains(card)){const rect=card.getBoundingClientRect(),after=y>rect.top+rect.height/2;return {index:Number(card.dataset.clip)+(after?1:0),element:card,after};}
@@ -1101,7 +1232,7 @@ function act(action,id,value){
  if(action==='remove'){snapshot();clips.splice(i,1);active=Math.min(i,clips.length-1);render();say('컷 삭제됨 · 되돌리기로 복구할 수 있습니다.');return true;}
  if(action==='earlier'||action==='later'){const j=i+(action==='earlier'?-1:1);if(j<0||j>=clips.length)return false;snapshot();[clips[i],clips[j]]=[clips[j],clips[i]];active=j;render();say(`${j+1}번 위치로 컷을 옮겼습니다.`);return true;}return false;
 }
-try{const saved=localStorage.getItem(key);if(saved){clips=validate(JSON.parse(saved));get('editPersist').checked=true;say('이 기기의 편집본을 복원했습니다.');}}catch{say('저장된 편집본을 복원하지 못했습니다. “편집본 열기”로 파일을 다시 선택하세요.');}savedContent=contentKey();render();addButtons();renderSource();syncSource();const inspector=document.getElementById('inspector');if(inspector)new MutationObserver(syncSource).observe(inspector,{childList:true,subtree:true});window.CutRadarEdit={manifest,validate,add,appendClips,importText,setSource,sourceSelection,act,pause:stop,canUndo:()=>undo.length>0,hasUnsavedChanges};
+try{const saved=localStorage.getItem(key);if(saved){clips=validate(JSON.parse(saved));get('editPersist').checked=true;say('이 기기의 편집본을 복원했습니다.');}}catch{say('저장된 편집본을 복원하지 못했습니다. “편집본 열기”로 파일을 다시 선택하세요.');}const fpsSel=get('editFpsSelect');if(fpsSel&&FPS_CONFIGS[exportFps])fpsSel.value=exportFps;savedContent=contentKey();render();addButtons();renderSource();syncSource();const inspector=document.getElementById('inspector');if(inspector)new MutationObserver(syncSource).observe(inspector,{childList:true,subtree:true});window.CutRadarEdit={manifest,validate,add,appendClips,importText,setSource,sourceSelection,act,pause:stop,canUndo:()=>undo.length>0,hasUnsavedChanges,generateEdl:(list,fps)=>generateEdl(list||clips,fps||getFps()),generateCsv:(list,fps)=>generateCsv(list||clips,fps||getFps()),getFps,setFps,FPS_CONFIGS,framesToTimecode,msToFrames};
 })();
 
 /* Clip-ID based context actions; no native input menu interception. */
