@@ -39,6 +39,7 @@ KNOWN_SLUGS = {
     "에픽세븐": "epic-seven",
     "그랑블루 판타지: 리링크": "granblue-fantasy-relink",
     "로스트아크": "lost-ark",
+    "승리의 여신: 니케": "goddess-of-victory-nikke",
 }
 
 LOCAL_FILE_RE = re.compile(r"([\w.\-]+)\.(?:mkv|mp4|mov|avi|webm)\b", re.IGNORECASE)
