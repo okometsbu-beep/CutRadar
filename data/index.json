@@ -12378,14 +12378,14 @@
    "game": "승리의 여신: 니케",
    "part": 1,
    "videos": 4,
-   "bytes": 56293
+   "bytes": 58407
   },
   {
    "path": "data/videos_by_game/blue-archive.json",
    "game": "블루 아카이브",
    "part": 1,
    "videos": 4,
-   "bytes": 56693
+   "bytes": 58809
   }
  ],
  "games": [
