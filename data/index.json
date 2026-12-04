@@ -12251,8 +12251,8 @@
  },
  "generatedAt": "2026-11-26T01:06:42Z",
  "source": "CutRadar_Standalone.html",
- "videoCount": 334,
- "segmentCount": 13873,
+ "videoCount": 338,
+ "segmentCount": 13905,
  "chunks": [
   {
    "path": "data/videos_by_game/genshin-impact-01.json",
@@ -12379,6 +12379,13 @@
    "part": 1,
    "videos": 4,
    "bytes": 56293
+  },
+  {
+   "path": "data/videos_by_game/blue-archive.json",
+   "game": "블루 아카이브",
+   "part": 1,
+   "videos": 4,
+   "bytes": 56693
   }
  ],
  "games": [
@@ -12496,6 +12503,14 @@
    "videos": 4,
    "files": [
     "data/videos_by_game/goddess-of-victory-nikke.json"
+   ]
+  },
+  {
+   "name": "블루 아카이브",
+   "slug": "blue-archive",
+   "videos": 4,
+   "files": [
+    "data/videos_by_game/blue-archive.json"
    ]
   }
  ]
