@@ -12251,8 +12251,8 @@
  },
  "generatedAt": "2026-11-26T01:06:42Z",
  "source": "CutRadar_Standalone.html",
- "videoCount": 338,
- "segmentCount": 13905,
+ "videoCount": 342,
+ "segmentCount": 13937,
  "chunks": [
   {
    "path": "data/videos_by_game/genshin-impact-01.json",
@@ -12321,8 +12321,8 @@
    "path": "data/videos_by_game/wuthering-waves.json",
    "game": "Wuthering Waves",
    "part": 1,
-   "videos": 6,
-   "bytes": 23491
+   "videos": 10,
+   "bytes": 82742
   },
   {
    "path": "data/videos_by_game/arknights.json",
@@ -12436,7 +12436,7 @@
   {
    "name": "Wuthering Waves",
    "slug": "wuthering-waves",
-   "videos": 6,
+   "videos": 10,
    "files": [
     "data/videos_by_game/wuthering-waves.json"
    ]
