@@ -12251,8 +12251,8 @@
  },
  "generatedAt": "2026-11-26T01:06:42Z",
  "source": "CutRadar_Standalone.html",
- "videoCount": 342,
- "segmentCount": 13937,
+ "videoCount": 346,
+ "segmentCount": 13969,
  "chunks": [
   {
    "path": "data/videos_by_game/genshin-impact-01.json",
@@ -12335,8 +12335,8 @@
    "path": "data/videos_by_game/arknights-endfield.json",
    "game": "Arknights: Endfield",
    "part": 1,
-   "videos": 4,
-   "bytes": 15084
+   "videos": 8,
+   "bytes": 74853
   },
   {
    "path": "data/videos_by_game/punishing-gray-raven.json",
@@ -12452,7 +12452,7 @@
   {
    "name": "Arknights: Endfield",
    "slug": "arknights-endfield",
-   "videos": 4,
+   "videos": 8,
    "files": [
     "data/videos_by_game/arknights-endfield.json"
    ]
