@@ -12251,8 +12251,8 @@
  },
  "generatedAt": "2026-11-26T01:06:42Z",
  "source": "CutRadar_Standalone.html",
- "videoCount": 354,
- "segmentCount": 14033,
+ "videoCount": 357,
+ "segmentCount": 14063,
  "chunks": [
   {
    "path": "data/videos_by_game/genshin-impact-01.json",
@@ -12279,8 +12279,8 @@
    "path": "data/videos_by_game/honkai-star-rail-02.json",
    "game": "붕괴: 스타레일",
    "part": 2,
-   "videos": 3,
-   "bytes": 214583
+   "videos": 6,
+   "bytes": 273237
   },
   {
    "path": "data/videos_by_game/honkai-impact-3rd-01.json",
@@ -12401,7 +12401,7 @@
   {
    "name": "붕괴: 스타레일",
    "slug": "honkai-star-rail",
-   "videos": 52,
+   "videos": 55,
    "files": [
     "data/videos_by_game/honkai-star-rail-01.json",
     "data/videos_by_game/honkai-star-rail-02.json"
