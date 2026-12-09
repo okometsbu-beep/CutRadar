@@ -12251,8 +12251,8 @@
  },
  "generatedAt": "2026-11-26T01:06:42Z",
  "source": "CutRadar_Standalone.html",
- "videoCount": 365,
- "segmentCount": 14127,
+ "videoCount": 373,
+ "segmentCount": 14191,
  "chunks": [
   {
    "path": "data/videos_by_game/genshin-impact-01.json",
@@ -12307,8 +12307,8 @@
    "path": "data/videos_by_game/zenless-zone-zero.json",
    "game": "젠레스 존 제로",
    "part": 1,
-   "videos": 29,
-   "bytes": 3499239
+   "videos": 33,
+   "bytes": 3558722
   },
   {
    "path": "data/videos_by_game/arcane.json",
@@ -12321,8 +12321,8 @@
    "path": "data/videos_by_game/wuthering-waves.json",
    "game": "Wuthering Waves",
    "part": 1,
-   "videos": 10,
-   "bytes": 82742
+   "videos": 14,
+   "bytes": 141890
   },
   {
    "path": "data/videos_by_game/arknights.json",
@@ -12420,7 +12420,7 @@
   {
    "name": "젠레스 존 제로",
    "slug": "zenless-zone-zero",
-   "videos": 29,
+   "videos": 33,
    "files": [
     "data/videos_by_game/zenless-zone-zero.json"
    ]
@@ -12436,7 +12436,7 @@
   {
    "name": "Wuthering Waves",
    "slug": "wuthering-waves",
-   "videos": 10,
+   "videos": 14,
    "files": [
     "data/videos_by_game/wuthering-waves.json"
    ]
