@@ -12251,8 +12251,8 @@
  },
  "generatedAt": "2026-11-26T01:06:42Z",
  "source": "CutRadar_Standalone.html",
- "videoCount": 373,
- "segmentCount": 14191,
+ "videoCount": 381,
+ "segmentCount": 14255,
  "chunks": [
   {
    "path": "data/videos_by_game/genshin-impact-01.json",
@@ -12377,15 +12377,15 @@
    "path": "data/videos_by_game/goddess-of-victory-nikke.json",
    "game": "승리의 여신: 니케",
    "part": 1,
-   "videos": 8,
-   "bytes": 117955
+   "videos": 12,
+   "bytes": 180876
   },
   {
    "path": "data/videos_by_game/blue-archive.json",
    "game": "블루 아카이브",
    "part": 1,
-   "videos": 4,
-   "bytes": 58809
+   "videos": 8,
+   "bytes": 120609
   }
  ],
  "games": [
@@ -12500,7 +12500,7 @@
   {
    "name": "승리의 여신: 니케",
    "slug": "goddess-of-victory-nikke",
-   "videos": 8,
+   "videos": 12,
    "files": [
     "data/videos_by_game/goddess-of-victory-nikke.json"
    ]
@@ -12508,7 +12508,7 @@
   {
    "name": "블루 아카이브",
    "slug": "blue-archive",
-   "videos": 4,
+   "videos": 8,
    "files": [
     "data/videos_by_game/blue-archive.json"
    ]
