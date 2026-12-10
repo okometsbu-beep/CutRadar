@@ -12251,8 +12251,8 @@
  },
  "generatedAt": "2026-11-26T01:06:42Z",
  "source": "CutRadar_Standalone.html",
- "videoCount": 388,
- "segmentCount": 14311,
+ "videoCount": 396,
+ "segmentCount": 14375,
  "chunks": [
   {
    "path": "data/videos_by_game/genshin-impact-01.json",
@@ -12300,8 +12300,8 @@
    "path": "data/videos_by_game/honkai-impact-3rd-03.json",
    "game": "붕괴3rd",
    "part": 3,
-   "videos": 10,
-   "bytes": 1405410
+   "videos": 14,
+   "bytes": 1464185
   },
   {
    "path": "data/videos_by_game/zenless-zone-zero.json",
@@ -12342,8 +12342,8 @@
    "path": "data/videos_by_game/punishing-gray-raven.json",
    "game": "Punishing: Gray Raven",
    "part": 1,
-   "videos": 4,
-   "bytes": 14750
+   "videos": 8,
+   "bytes": 74150
   },
   {
    "path": "data/videos_by_game/granblue-fantasy-relink.json",
@@ -12410,7 +12410,7 @@
   {
    "name": "붕괴3rd",
    "slug": "honkai-impact-3rd",
-   "videos": 66,
+   "videos": 70,
    "files": [
     "data/videos_by_game/honkai-impact-3rd-01.json",
     "data/videos_by_game/honkai-impact-3rd-02.json",
@@ -12460,7 +12460,7 @@
   {
    "name": "Punishing: Gray Raven",
    "slug": "punishing-gray-raven",
-   "videos": 4,
+   "videos": 8,
    "files": [
     "data/videos_by_game/punishing-gray-raven.json"
    ]
