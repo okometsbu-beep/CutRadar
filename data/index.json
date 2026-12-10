@@ -12251,8 +12251,8 @@
  },
  "generatedAt": "2026-11-26T01:06:42Z",
  "source": "CutRadar_Standalone.html",
- "videoCount": 381,
- "segmentCount": 14255,
+ "videoCount": 388,
+ "segmentCount": 14311,
  "chunks": [
   {
    "path": "data/videos_by_game/genshin-impact-01.json",
@@ -12300,15 +12300,15 @@
    "path": "data/videos_by_game/honkai-impact-3rd-03.json",
    "game": "붕괴3rd",
    "part": 3,
-   "videos": 6,
-   "bytes": 1339110
+   "videos": 10,
+   "bytes": 1405410
   },
   {
    "path": "data/videos_by_game/zenless-zone-zero.json",
    "game": "젠레스 존 제로",
    "part": 1,
-   "videos": 33,
-   "bytes": 3558722
+   "videos": 36,
+   "bytes": 3608491
   },
   {
    "path": "data/videos_by_game/arcane.json",
@@ -12410,7 +12410,7 @@
   {
    "name": "붕괴3rd",
    "slug": "honkai-impact-3rd",
-   "videos": 62,
+   "videos": 66,
    "files": [
     "data/videos_by_game/honkai-impact-3rd-01.json",
     "data/videos_by_game/honkai-impact-3rd-02.json",
@@ -12420,7 +12420,7 @@
   {
    "name": "젠레스 존 제로",
    "slug": "zenless-zone-zero",
-   "videos": 33,
+   "videos": 36,
    "files": [
     "data/videos_by_game/zenless-zone-zero.json"
    ]
