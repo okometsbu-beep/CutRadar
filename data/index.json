@@ -12251,8 +12251,8 @@
  },
  "generatedAt": "2026-11-26T01:06:42Z",
  "source": "CutRadar_Standalone.html",
- "videoCount": 404,
- "segmentCount": 14439,
+ "videoCount": 411,
+ "segmentCount": 14495,
  "chunks": [
   {
    "path": "data/videos_by_game/genshin-impact-01.json",
@@ -12265,8 +12265,8 @@
    "path": "data/videos_by_game/genshin-impact-02.json",
    "game": "원신",
    "part": 2,
-   "videos": 67,
-   "bytes": 2598081
+   "videos": 71,
+   "bytes": 2665496
   },
   {
    "path": "data/videos_by_game/honkai-star-rail-01.json",
@@ -12335,8 +12335,8 @@
    "path": "data/videos_by_game/arknights-endfield.json",
    "game": "Arknights: Endfield",
    "part": 1,
-   "videos": 12,
-   "bytes": 141464
+   "videos": 15,
+   "bytes": 194087
   },
   {
    "path": "data/videos_by_game/punishing-gray-raven.json",
@@ -12392,7 +12392,7 @@
   {
    "name": "원신",
    "slug": "genshin-impact",
-   "videos": 161,
+   "videos": 165,
    "files": [
     "data/videos_by_game/genshin-impact-01.json",
     "data/videos_by_game/genshin-impact-02.json"
@@ -12452,7 +12452,7 @@
   {
    "name": "Arknights: Endfield",
    "slug": "arknights-endfield",
-   "videos": 12,
+   "videos": 15,
    "files": [
     "data/videos_by_game/arknights-endfield.json"
    ]
